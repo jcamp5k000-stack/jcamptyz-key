@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get your jcamptyz key</title>
+<style>
+  :root{
+    --bg:#14110f; --panel:#1e1916; --line:#3a312b; --text:#f3ebe3; --dim:#a89b8f;
+    --accent:#ff8fb3; --accent-ink:#2a0f19; --ok:#8fe3a8; --err:#ff8f8f;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#fbf6f1; --panel:#ffffff; --line:#e6d9cd; --text:#2a211b; --dim:#7a6b5e;
+           --accent:#d6336c; --accent-ink:#ffffff; --ok:#1f8a4c; --err:#c0392b; color-scheme: light; }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+       min-height:100vh;display:flex;justify-content:center;padding:28px 16px 48px}
+  main{width:100%;max-width:460px}
+  h1{font-size:1.9rem;line-height:1.15;margin:0 0 6px;letter-spacing:-.01em}
+  .sub{color:var(--dim);margin:0 0 24px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+  label{display:block;font-weight:600;margin-bottom:6px}
+  input,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:transparent;
+        color:var(--text);font:inherit;font-family:ui-monospace,Menlo,Consolas,monospace}
+  textarea{resize:none;font-size:.85rem;word-break:break-all}
+  input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .hint{color:var(--dim);font-size:.9rem;margin:6px 0 0}
+  .btn{display:block;width:100%;text-align:center;cursor:pointer;
+       padding:13px 14px;border-radius:10px;border:1px solid var(--line);background:transparent;
+       color:var(--text);font:inherit;font-weight:600;margin-top:12px}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .hidden{display:none}
+  #status1,#status2{min-height:1.4em;margin:10px 0 0;font-size:.95rem}
+  footer{margin-top:28px;color:var(--dim);font-size:.85rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>Get your jcamptyz key</h1>
+
+  <!-- STEP 1: device ID, then the ad link -->
+  <section id="step1">
+    <p class="sub">Finish one short link and your 1-day key appears here.</p>
+    <div class="card">
+      <label for="dev">Your device ID</label>
+      <input id="dev" autocomplete="off" spellcheck="false" placeholder="Opens pre-filled from the app">
+      <p class="hint">Shown at the bottom of the key screen in the app.</p>
+      <button class="btn primary" id="start" type="button">Continue to the link</button>
+      <p id="status1" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- STEP 2: after the ad link, the key is made automatically -->
+  <section id="step2" class="hidden">
+    <p class="sub" id="sub2">Making your key…</p>
+    <div class="card">
+      <label for="dev2">Your device ID</label>
+      <input id="dev2" autocomplete="off" spellcheck="false">
+      <button class="btn primary" id="make" type="button">Get my key</button>
+      <div id="keybox" class="hidden">
+        <label for="key" style="margin-top:16px">Your key (valid about 1 day)</label>
+        <textarea id="key" rows="4" readonly></textarea>
+        <button class="btn primary" id="copy" type="button">Copy key</button>
+        <p class="hint">Paste it into the app and tap Unlock.</p>
+      </div>
+      <p id="status2" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <footer>Free keys last about a day and only work on the phone they were made for.</footer>
+</main>
+
+<script>
+  // ---- EDIT THESE ----
+  const AD_URL     = "https://linkvertise.com/YOUR_LINK";            // your Linkvertise link
+  const WORKER_URL = "https://jcamptyz-keys.jcamp5k000.workers.dev";   // your Cloudflare Worker address
+  // --------------------
+  // In Linkvertise, set the link's DESTINATION to this page with ?step=2 on the end, e.g.
+  //   https://YOURUSERNAME.github.io/jcamptyz-key/?step=2
+
+  const q = new URLSearchParams(location.search);
+  const clean = v => String(v || "").replace(/[^0-9a-zA-Z]/g, "").slice(0, 32);
+  const store = {
+    get(){ try { return localStorage.getItem("jc_dev") || ""; } catch(e){ return ""; } },
+    set(v){ try { localStorage.setItem("jc_dev", v); } catch(e){} }
+  };
+  const $ = id => document.getElementById(id);
+
+  if (q.get("step") === "2"){
+    $("step1").classList.add("hidden"); $("step2").classList.remove("hidden");
+    const dev2 = $("dev2"), s2 = $("status2"), hash = q.get("hash") || "";
+    dev2.value = store.get();
+
+    async function issue(){
+      const id = clean(dev2.value);
+      s2.style.color = "var(--err)";
+      if (!id){ s2.textContent = "Enter your device ID first."; dev2.focus(); return; }
+      store.set(id);
+      s2.style.color = "var(--dim)"; s2.textContent = "Making your key…";
+      try {
+        const r = await fetch(WORKER_URL + "/issue", {
+          method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({ device: id, hash })
+        });
+        const j = await r.json();
+        if (!j.ok) throw new Error(j.message || "Could not make a key.");
+        $("key").value = j.key;
+        $("keybox").classList.remove("hidden");
+        $("make").classList.add("hidden");
+        $("sub2").textContent = "Your key is ready.";
+        s2.textContent = "";
+      } catch (e) {
+        s2.style.color = "var(--err)";
+        s2.textContent = e.message === "Failed to fetch" ? "Could not reach the key service. Try again in a minute." : e.message;
+        $("sub2").textContent = "Something went wrong.";
+      }
+    }
+    $("make").addEventListener("click", issue);
+    $("copy").addEventListener("click", async () => {
+      const k = $("key").value;
+      try { await navigator.clipboard.writeText(k); s2.style.color = "var(--ok)"; s2.textContent = "Copied."; }
+      catch(e){ $("key").select(); s2.style.color = "var(--dim)"; s2.textContent = "Press and hold the key to copy it."; }
+    });
+    if (dev2.value) issue(); else $("sub2").textContent = "Enter your device ID to get your key.";
+  } else {
+    const dev = $("dev"), s1 = $("status1");
+    dev.value = clean(q.get("device")) || store.get();
+    $("start").addEventListener("click", () => {
+      const id = clean(dev.value);
+      if (!id){ s1.style.color = "var(--err)"; s1.textContent = "Enter your device ID first."; dev.focus(); return; }
+      store.set(id);
+      location.href = AD_URL;
+    });
+  }
+</script>
+</body>
+</html>
