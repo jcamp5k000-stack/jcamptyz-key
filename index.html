@@ -119,4 +119,20 @@
     $("make").addEventListener("click", issue);
     $("copy").addEventListener("click", async () => {
       const k = $("key").value;
-      try { await navigator.clipboard.writeText(k); s2
+      try { await navigator.clipboard.writeText(k); s2.style.color = "var(--ok)"; s2.textContent = "Copied."; }
+      catch(e){ $("key").select(); s2.style.color = "var(--dim)"; s2.textContent = "Press and hold the key to copy it."; }
+    });
+    if (dev2.value) issue(); else $("sub2").textContent = "Enter your device ID to get your key.";
+  } else {
+    const dev = $("dev"), s1 = $("status1");
+    dev.value = clean(q.get("device")) || store.get();
+    $("start").addEventListener("click", () => {
+      const id = clean(dev.value);
+      if (!id){ s1.style.color = "var(--err)"; s1.textContent = "Enter your device ID first."; dev.focus(); return; }
+      store.set(id);
+      location.href = AD_URL;
+    });
+  }
+</script>
+</body>
+</html>
