@@ -75,11 +75,9 @@
 
 <script>
   // ---- EDIT THESE ----
-  const AD_URL     = "https://linkvertise.com/https://https://link-target.net/10968310/ezXqOAFI0Gsz";            // your Linkvertise link
-  const WORKER_URL = "https://jcamptyz-keys.jcamp5k000.workers.dev";   // your Cloudflare Worker address
+  const AD_URL     = "https://link-target.net/10968310/ezXqOAFI0Gsz";
+  const WORKER_URL = "https://jcamptyz-keys.jcamp5k000.workers.dev";
   // --------------------
-  // In Linkvertise, set the link's DESTINATION to this page with ?step=2 on the end, e.g.
-  //   https://YOURUSERNAME.github.io/jcamptyz-key/?step=2
 
   const q = new URLSearchParams(location.search);
   const clean = v => String(v || "").replace(/[^0-9a-zA-Z]/g, "").slice(0, 32);
@@ -121,20 +119,4 @@
     $("make").addEventListener("click", issue);
     $("copy").addEventListener("click", async () => {
       const k = $("key").value;
-      try { await navigator.clipboard.writeText(k); s2.style.color = "var(--ok)"; s2.textContent = "Copied."; }
-      catch(e){ $("key").select(); s2.style.color = "var(--dim)"; s2.textContent = "Press and hold the key to copy it."; }
-    });
-    if (dev2.value) issue(); else $("sub2").textContent = "Enter your device ID to get your key.";
-  } else {
-    const dev = $("dev"), s1 = $("status1");
-    dev.value = clean(q.get("device")) || store.get();
-    $("start").addEventListener("click", () => {
-      const id = clean(dev.value);
-      if (!id){ s1.style.color = "var(--err)"; s1.textContent = "Enter your device ID first."; dev.focus(); return; }
-      store.set(id);
-      location.href = AD_URL;
-    });
-  }
-</script>
-</body>
-</html>
+      try { await navigator.clipboard.writeText(k); s2
